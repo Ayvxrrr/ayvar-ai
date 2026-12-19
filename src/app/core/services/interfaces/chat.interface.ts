@@ -4,9 +4,19 @@ export interface MessageImage {
   name?: string;
 }
 
+export interface MessageFile {
+  name: string;
+  mimeType: string;
+  size: number;
+  data?: string;
+  text?: string;
+  truncated?: boolean;
+}
+
 export interface ComposerSubmission {
   content: string;
   images: MessageImage[];
+  files: MessageFile[];
 }
 
 export interface Message {
@@ -17,6 +27,7 @@ export interface Message {
   status?: 'sending' | 'streaming' | 'sent' | 'error' | 'stopped';
   responseTime?: number;
   images?: MessageImage[];
+  files?: MessageFile[];
 }
 
 export interface ChatSession {

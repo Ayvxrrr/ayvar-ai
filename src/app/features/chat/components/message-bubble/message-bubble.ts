@@ -1,6 +1,7 @@
 import { Component, ElementRef, EventEmitter, Input, Output, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Message, MessageImage } from '../../../../core/services/interfaces/chat.interface';
+import { formatFileSize } from '../../../../core/services/file-extractor';
 import { IconComponent } from '../../../../shared/icon/icon';
 import { MarkdownPipe } from '../../../../shared/markdown-pipe';
 import { NotificationService } from '../../../../core/services/notification-service';
@@ -18,6 +19,7 @@ export class MessageBubbleComponent {
   @Output() regenerate = new EventEmitter<string>();
   @ViewChild('answer') answer?: ElementRef<HTMLElement>;
   readonly speech = inject(SpeechService);
+  readonly formatFileSize = formatFileSize;
   private readonly notices = inject(NotificationService);
 
   imageSrc(image: MessageImage) {

@@ -9,6 +9,10 @@
 
 En Netlify, configura `GEMINI_API_KEY` en las variables de entorno del sitio. Los iconos PWA se generan automáticamente antes de `npm start` y `npm run build`.
 
+## Adjuntos
+
+Puedes adjuntar hasta 4 imágenes (JPG, PNG, WebP o GIF) y hasta 4 archivos por mensaje: PDF (hasta 2,5 MB), Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), OpenDocument (`.odt`, `.ods`, `.odp`) y archivos de texto o código (hasta 6 MB). Los documentos de Office y OpenDocument se convierten a texto en el navegador (máximo 120 000 caracteres por archivo) y los PDF se envían directamente a Gemini. Los formatos binarios antiguos como `.doc`, `.xls` o `.ppt` no son compatibles; conviértelos a PDF o a su formato moderno.
+
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.1.4.
 
 ## Code scaffolding

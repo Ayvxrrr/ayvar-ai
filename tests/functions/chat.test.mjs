@@ -79,6 +79,69 @@ test('accepts image-only messages and rejects invalid or excessive images', asyn
   assert.equal((await handler(event({ message: 'Hola', images: [{ mimeType: 'image/png', data: 'a'.repeat(2_000_001) }] }))).statusCode, 400);
 });
 
+test('forwards PDFs and extracted documents to Gemini and keeps file context in history', async () => {
+  process.env.GEMINI_API_KEY = 'test-key';
+  let request;
+  globalThis.fetch = async (_url, options) => {
+    request = JSON.parse(options.body);
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'He revisado los documentos.' }] } }] }));
+  };
+  const result = await handler(event({
+    message: 'Resume los documentos',
+    files: [
+      { name: 'informe.pdf', mimeType: 'application/pdf', size: 120, data: 'JVBERi0xLjQ=' },
+      { name: 'notas.txt', mimeType: 'text/plain', size: 20, text: 'Hola desde notas' },
+    ],
+    history: [
+      { role: 'user', content: 'Mira el acta', files: [{ name: 'acta.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', size: 300, text: 'Acta anterior' }] },
+      { role: 'ai', content: 'La revisé.' },
+    ],
+  }));
+  assert.equal(result.statusCode, 200);
+  const historyParts = request.contents[0].parts;
+  assert.match(historyParts[0].text, /acta\.docx/);
+  assert.match(historyParts[0].text, /Acta anterior/);
+  assert.equal(historyParts[1].text, 'Mira el acta');
+  const currentParts = request.contents.at(-1).parts;
+  assert.equal(currentParts[0].text, 'Archivo adjunto PDF «informe.pdf».');
+  assert.deepEqual(currentParts[1], { inline_data: { mime_type: 'application/pdf', data: 'JVBERi0xLjQ=' } });
+  assert.match(currentParts[2].text, /notas\.txt/);
+  assert.match(currentParts[2].text, /Hola desde notas/);
+  assert.equal(currentParts[3].text, 'Resume los documentos');
+  assert.match(request.systemInstruction.parts[0].text, /archivos/);
+  assert.match(request.systemInstruction.parts[0].text, /PDF/);
+});
+
+test('accepts file-only messages and rejects invalid or excessive files before calling Gemini', async () => {
+  process.env.GEMINI_API_KEY = 'test-key';
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Datos leídos.' }] } }] }));
+  };
+  const fileOnly = await handler(event({ message: '', files: [{ name: 'datos.csv', mimeType: 'text/csv', size: 12, text: 'a,b\n1,2' }] }));
+  assert.equal(fileOnly.statusCode, 200);
+  assert.equal(calls, 1);
+
+  const invalid = [
+    { message: 'Hola', files: 'no-es-una-lista' },
+    { message: 'Hola', files: Array.from({ length: 5 }, (_, index) => ({ name: `f${index}.txt`, mimeType: 'text/plain', text: 'hola' })) },
+    { message: 'Hola', files: [{ name: 'mal.pdf', mimeType: 'application/pdf', text: 'no es pdf' }] },
+    { message: 'Hola', files: [{ name: 'falso.pdf', mimeType: 'application/pdf', data: 'aGVsbG8=' }] },
+    { message: 'Hola', files: [{ name: 'vacio.txt', mimeType: 'text/plain', text: '   ' }] },
+    { message: 'Hola', files: [{ name: 'largo.txt', mimeType: 'text/plain', text: 'a'.repeat(120_001) }] },
+    { message: 'Hola', files: [{ name: 'raro.bin', mimeType: 'not-a-mime', text: 'hola' }] },
+    { message: 'Hola', files: [{ name: 'bin.txt', mimeType: 'text/plain', text: 'a\u0000b' }] },
+  ];
+  for (const body of invalid) assert.equal((await handler(event(body))).statusCode, 400);
+  const tooLargeInline = await handler(event({
+    message: 'Hola',
+    files: Array.from({ length: 2 }, (_, index) => ({ name: `parte-${index}.pdf`, mimeType: 'application/pdf', data: `JVBERi${'A'.repeat(1_800_000)}` })),
+  }));
+  assert.equal(tooLargeInline.statusCode, 413);
+  assert.equal(calls, 1);
+});
+
 test('does not report a successful response when the provider returns no text', async () => {
   process.env.GEMINI_API_KEY = 'test-key';
   globalThis.fetch = async () => new Response(JSON.stringify({ candidates: [] }));

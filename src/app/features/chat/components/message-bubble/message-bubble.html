@@ -17,6 +17,19 @@
           }
         </div>
       }
+      @if (message.files?.length) {
+        <div class="message-files" aria-label="Archivos adjuntos">
+          @for (file of message.files ?? []; track $index) {
+            <div class="message-file" [title]="file.name">
+              <span class="message-file-icon"><app-icon name="file" [size]="18" /></span>
+              <span class="message-file-info">
+                <span class="message-file-name">{{ file.name }}</span>
+                <span class="message-file-meta">{{ formatFileSize(file.size) }}@if (file.truncated) { · Texto recortado }</span>
+              </span>
+            </div>
+          }
+        </div>
+      }
       @if (message.content) { <div class="user-content">{{ message.content }}</div> }
     } @else {
       <div #answer class="markdown" [class.revealing]="message.status === 'streaming'" [innerHTML]="message.content | markdown" [attr.aria-busy]="message.status === 'streaming'"></div>

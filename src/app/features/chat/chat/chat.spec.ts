@@ -76,9 +76,27 @@ describe('Chat continuity and persistence', () => {
     const chat = create().componentInstance;
     const image = { mimeType: 'image/png', data: 'aGVsbG8=' };
     chat.handleSendMessage('', [image]);
-    expect(sendMessage).toHaveBeenCalledWith('', [], 'general', [image]);
+    expect(sendMessage).toHaveBeenCalledWith('', [], 'general', [image], []);
     expect(chat.messages[0].images).toEqual([image]);
     expect(chat.currentConversationId).toBeTruthy();
+  });
+
+  it('forwards attached files and keeps their extracted text for follow-up turns', () => {
+    const chat = create().componentInstance;
+    const file = { name: 'informe.pdf', mimeType: 'application/pdf', size: 1200, data: 'JVBERi0xLjQ=' };
+    chat.handleSendMessage('Resume este documento', [], [file]);
+    expect(sendMessage).toHaveBeenCalledWith('Resume este documento', [], 'general', [], [file]);
+    expect(chat.messages[0].files).toEqual([file]);
+    response.next('Es un resumen.'); response.complete();
+    expect(chat.currentTitle).toBe('Resume este documento');
+  });
+
+  it('creates a conversation title from the first attached file when there is no text', () => {
+    const chat = create().componentInstance;
+    const file = { name: 'presupuesto.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', size: 800, text: 'Concepto\tImporte' };
+    chat.handleSendMessage('', [], [file]);
+    expect(sendMessage).toHaveBeenCalledWith('', [], 'general', [], [file]);
+    expect(chat.currentTitle).toBe('Análisis de presupuesto.xlsx');
   });
 
   it('retries without duplicating the user message', () => {

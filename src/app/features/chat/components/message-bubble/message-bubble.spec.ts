@@ -31,4 +31,18 @@ describe('AI response rendering', () => {
     expect(image?.getAttribute('alt')).toBe('foto.webp');
     expect(element.querySelector('.user-content')?.textContent).toContain('Mira esta foto');
   });
+
+  it('shows attached documents as safe file cards', async () => {
+    await TestBed.configureTestingModule({ imports: [MessageBubbleComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(MessageBubbleComponent);
+    fixture.componentRef.setInput('message', {
+      id: 'user-2', role: 'user', timestamp: new Date(), status: 'sent', content: 'Analiza esto',
+      files: [{ name: 'informe<final>.pdf', mimeType: 'application/pdf', size: 2400, data: 'JVBERi0xLjQ=' }],
+    });
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.message-file-name')?.textContent).toBe('informe<final>.pdf');
+    expect(element.querySelector('.message-file-meta')?.textContent).toContain('2 KB');
+    expect(element.querySelector('script')).toBeNull();
+  });
 });

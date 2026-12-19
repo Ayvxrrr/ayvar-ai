@@ -1,9 +1,10 @@
-import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, ViewChild, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '../../../../shared/icon/icon';
 import { ChatMode, PreferencesService } from '../../../../core/services/preferences-service';
 import { NotificationService } from '../../../../core/services/notification-service';
-import { ComposerSubmission, MessageImage } from '../../../../core/services/interfaces/chat.interface';
+import { ComposerSubmission, MessageFile, MessageImage } from '../../../../core/services/interfaces/chat.interface';
+import { DOCUMENT_ACCEPT, MAX_FILES, formatFileSize, isSupportedImage, prepareDocument } from '../../../../core/services/file-extractor';
 
 interface RecognitionResultEvent { results: ArrayLike<ArrayLike<{ transcript: string }>>; }
 interface Recognition {
@@ -88,6 +89,7 @@ export class ChatInputComponent implements OnChanges, OnDestroy {
   @Output() modeChanged = new EventEmitter<ChatMode>();
   @ViewChild('messageInput') messageInput?: ElementRef<HTMLTextAreaElement>;
   @ViewChild('imageInput') imageInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
   readonly preferences = inject(PreferencesService);
   private readonly notices = inject(NotificationService);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -95,9 +97,14 @@ export class ChatInputComponent implements OnChanges, OnDestroy {
   readonly voiceSupported = Boolean(this.Recognition);
   readonly listening = signal(false);
   readonly images = signal<MessageImage[]>([]);
-  readonly processingImages = signal(false);
+  readonly files = signal<MessageFile[]>([]);
+  readonly processing = signal(false);
   readonly dragging = signal(false);
+  readonly hasAttachments = computed(() => this.images().length > 0 || this.files().length > 0);
+  readonly formatFileSize = formatFileSize;
+  readonly documentAccept = DOCUMENT_ACCEPT;
   readonly maxImages = MAX_IMAGES;
+  readonly maxFiles = MAX_FILES;
   private recognition?: Recognition;
   message = '';
   focused = false;
@@ -117,12 +124,14 @@ export class ChatInputComponent implements OnChanges, OnDestroy {
   sendMessage() {
     const content = this.message.trim();
     const images = this.images();
-    if ((!content && !images.length) || this.busy || this.offline || this.processingImages() || content.length > 12000) return;
+    const files = this.files();
+    if ((!content && !images.length && !files.length) || this.busy || this.offline || this.processing() || content.length > 12000) return;
     this.endDictation();
     this.message = '';
     this.images.set([]);
+    this.files.set([]);
     this.autoResize();
-    this.send.emit({ content, images });
+    this.send.emit({ content, images, files });
   }
 
   imageSrc(image: MessageImage) {
@@ -130,12 +139,21 @@ export class ChatInputComponent implements OnChanges, OnDestroy {
   }
 
   pickImages() {
-    if (this.busy || this.offline || this.processingImages()) return;
+    if (this.busy || this.offline || this.processing()) return;
     if (this.images().length >= MAX_IMAGES) {
       this.notices.show('Puedes adjuntar hasta 4 imágenes.', 'info');
       return;
     }
     this.imageInput?.nativeElement.click();
+  }
+
+  pickFiles() {
+    if (this.busy || this.offline || this.processing()) return;
+    if (this.files().length >= MAX_FILES) {
+      this.notices.show('Puedes adjuntar hasta 4 archivos.', 'info');
+      return;
+    }
+    this.fileInput?.nativeElement.click();
   }
 
   onImageSelected(event: Event) {
@@ -145,10 +163,17 @@ export class ChatInputComponent implements OnChanges, OnDestroy {
     if (files.length) void this.addFiles(files);
   }
 
+  onFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files || []);
+    input.value = '';
+    if (files.length) void this.addFiles(files);
+  }
+
   onPaste(event: ClipboardEvent) {
-    if (this.busy || this.offline || this.processingImages()) return;
+    if (this.busy || this.offline || this.processing()) return;
     const files = Array.from(event.clipboardData?.items || [])
-      .filter(item => item.kind === 'file' && item.type.startsWith('image/'))
+      .filter(item => item.kind === 'file')
       .map(item => item.getAsFile())
       .filter((file): file is File => Boolean(file));
     if (!files.length) return;
@@ -157,7 +182,7 @@ export class ChatInputComponent implements OnChanges, OnDestroy {
   }
 
   onDragOver(event: DragEvent) {
-    if (this.busy || this.offline || this.processingImages()) return;
+    if (this.busy || this.offline || this.processing()) return;
     const types = Array.from(event.dataTransfer?.types || []);
     if (!types.includes('Files')) return;
     event.preventDefault();
@@ -175,7 +200,7 @@ export class ChatInputComponent implements OnChanges, OnDestroy {
     if (!files.length) return;
     event.preventDefault();
     this.dragging.set(false);
-    if (this.busy || this.offline || this.processingImages()) return;
+    if (this.busy || this.offline || this.processing()) return;
     void this.addFiles(files);
   }
 
@@ -183,45 +208,63 @@ export class ChatInputComponent implements OnChanges, OnDestroy {
     this.images.update(list => list.filter((_, current) => current !== index));
   }
 
+  removeFile(index: number) {
+    this.files.update(list => list.filter((_, current) => current !== index));
+  }
+
   clearAttachments() {
     this.images.set([]);
-    this.processingImages.set(false);
+    this.files.set([]);
+    this.processing.set(false);
     this.dragging.set(false);
   }
 
   async addFiles(fileList: File[]) {
-    if (this.busy || this.offline || this.processingImages()) return;
-    const imageFiles = fileList.filter(file => file.type.startsWith('image/'));
-    if (!imageFiles.length) {
-      this.notices.show('Formato no compatible. Usa JPG, PNG, WebP o GIF.', 'info');
-      return;
+    if (this.busy || this.offline || this.processing() || !fileList.length) return;
+    const imageFiles: File[] = [];
+    const documentFiles: File[] = [];
+    for (const file of fileList) {
+      if (isSupportedImage(file)) imageFiles.push(file);
+      else documentFiles.push(file);
     }
-    if (imageFiles.some(file => !ALLOWED_IMAGE_TYPES.has(file.type))) {
-      this.notices.show('Formato no compatible. Usa JPG, PNG, WebP o GIF.', 'info');
-    }
-    const validFiles = imageFiles.filter(file => ALLOWED_IMAGE_TYPES.has(file.type));
-    if (!validFiles.length) return;
-    const available = MAX_IMAGES - this.images().length;
-    if (available <= 0) {
-      this.notices.show('Puedes adjuntar hasta 4 imágenes.', 'info');
-      return;
-    }
-    if (validFiles.length > available) this.notices.show('Puedes adjuntar hasta 4 imágenes.', 'info');
-    const batch = validFiles.slice(0, available);
-    this.processingImages.set(true);
+
+    const imageSlots = Math.max(0, MAX_IMAGES - this.images().length);
+    const fileSlots = Math.max(0, MAX_FILES - this.files().length);
+    if (imageFiles.length > imageSlots) this.notices.show('Puedes adjuntar hasta 4 imágenes.', 'info');
+    if (documentFiles.length > fileSlots) this.notices.show('Puedes adjuntar hasta 4 archivos.', 'info');
+    const imageBatch = imageFiles.slice(0, imageSlots);
+    const fileBatch = documentFiles.slice(0, fileSlots);
+    if (!imageBatch.length && !fileBatch.length) return;
+
+    this.processing.set(true);
     try {
-      let tooLarge = false;
-      const results = await Promise.all(batch.map(async file => {
-        if (file.size > MAX_IMAGE_FILE_BYTES) { tooLarge = true; return null; }
-        try { return await prepareImage(file); }
-        catch { return null; }
-      }));
-      if (tooLarge) this.notices.show('Cada imagen debe pesar menos de 12 MB.', 'info');
-      const prepared = results.filter((image): image is MessageImage => image !== null);
-      if (prepared.length < batch.length - (tooLarge ? 1 : 0)) this.notices.show('No se pudo leer alguna imagen.', 'info');
-      if (prepared.length) this.images.update(current => [...current, ...prepared].slice(0, MAX_IMAGES));
+      const jobs = [
+        ...imageBatch.map(async file => {
+          if (file.size > MAX_IMAGE_FILE_BYTES) throw new Error('Cada imagen debe pesar menos de 12 MB.');
+          return { kind: 'image' as const, value: await prepareImage(file) };
+        }),
+        ...fileBatch.map(async file => ({ kind: 'file' as const, value: await prepareDocument(file) })),
+      ];
+      const results = await Promise.allSettled(jobs);
+      const preparedImages: MessageImage[] = [];
+      const preparedFiles: MessageFile[] = [];
+      const errors = new Set<string>();
+      for (const result of results) {
+        if (result.status === 'fulfilled') {
+          if (result.value.kind === 'image') preparedImages.push(result.value.value as MessageImage);
+          else preparedFiles.push(result.value.value as MessageFile);
+        } else {
+          errors.add(result.reason instanceof Error && result.reason.message ? result.reason.message : 'No se pudo leer algún archivo.');
+        }
+      }
+      if (preparedImages.length) this.images.update(current => [...current, ...preparedImages].slice(0, MAX_IMAGES));
+      if (preparedFiles.length) this.files.update(current => [...current, ...preparedFiles].slice(0, MAX_FILES));
+      if (preparedFiles.some(file => file.truncated)) {
+        this.notices.show('Algunos archivos eran muy largos; se recortó su texto para analizarlos.', 'info');
+      }
+      for (const error of [...errors].slice(0, 2)) this.notices.show(error, 'info');
     } finally {
-      this.processingImages.set(false);
+      this.processing.set(false);
       this.cdr.markForCheck();
     }
   }

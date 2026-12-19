@@ -29,7 +29,8 @@ export class ConversationHistoryService {
   createFromMessages(messages: Message[], id?: string): Conversation {
     const firstUser = messages.find(message => message.role === 'user');
     const content = firstUser?.content.trim() || '';
-    const first = content || (firstUser?.images?.length ? 'Análisis de imagen' : 'Nueva conversación');
+    const firstFile = firstUser?.files?.[0];
+    const first = content || (firstFile ? `Análisis de ${firstFile.name}` : firstUser?.images?.length ? 'Análisis de imagen' : 'Nueva conversación');
     return {
       id: id || crypto.randomUUID(),
       title: first.slice(0, 50) + (first.length > 50 ? '…' : ''),

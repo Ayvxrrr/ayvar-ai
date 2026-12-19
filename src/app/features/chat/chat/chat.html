@@ -53,7 +53,7 @@
 
     <div class="composer-section" id="message-composer">
       @if (showScrollButton) { <button class="scroll-bottom" (click)="scrollToBottom()" aria-label="Ir al último mensaje" title="Ir al último mensaje"><app-icon name="down" [size]="18" /></button> }
-      <app-chat-input #chatInput [busy]="isLoading" [offline]="!isOnline" [mode]="mode" [hasContext]="messages.length > 0" (send)="handleSendMessage($event.content, $event.images)" (stop)="stopReply()" (modeChanged)="setMode($event)" />
+      <app-chat-input #chatInput [busy]="isLoading" [offline]="!isOnline" [mode]="mode" [hasContext]="messages.length > 0" (send)="handleSendMessage($event.content, $event.images, $event.files)" (stop)="stopReply()" (modeChanged)="setMode($event)" />
     </div>
   </main>
 </div>
