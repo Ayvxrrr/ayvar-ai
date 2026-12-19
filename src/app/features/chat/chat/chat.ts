@@ -60,12 +60,12 @@ export class ChatComponent implements OnInit, OnDestroy {
     x: (index * 37 + 11) % 100, y: (index * 23 + 7) % 100,
     delay: -(index * 1.7), duration: 14 + index % 9,
   }));
-  readonly responseStyles: { id: ResponseStyle; title: string; text: string }[] = [
-    { id: 'concise', title: 'Breve', text: 'Directo al punto' },
-    { id: 'balanced', title: 'Equilibrado', text: 'El detalle justo' },
-    { id: 'detailed', title: 'Detallado', text: 'Un paso más allá' },
+  readonly responseStyles: { id: ResponseStyle; title: string }[] = [
+    { id: 'concise', title: 'Breve' },
+    { id: 'balanced', title: 'Equilibrado' },
+    { id: 'detailed', title: 'Detallado' },
   ];
-  readonly modeNames: Record<ChatMode, string> = { general: 'Tu espacio', create: 'Estudio creativo', code: 'Laboratorio de código', learn: 'Espacio de aprendizaje' };
+  readonly modeNames: Record<ChatMode, string> = { general: 'General', create: 'Creativo', code: 'Código', learn: 'Aprender' };
   readonly suggestionsByMode: Record<ChatMode, Suggestion[]> = {
     general: [
       { icon: 'pen', title: 'Dale forma a una idea', description: 'Un poco de inspiración, un gran comienzo.', prompt: 'Ayúdame a convertir una idea en un proyecto. Hazme preguntas para descubrir qué quiero crear y propón un plan.', color: 'lime' },
@@ -111,7 +111,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.scrollToBottom();
   }
 
-  @HostListener('window:online') onOnline() { this.isOnline = true; this.notices.show('Conexión recuperada. Sigamos creando.'); }
+  @HostListener('window:online') onOnline() { this.isOnline = true; this.notices.show('Conexión recuperada.'); }
   @HostListener('window:offline') onOffline() { this.isOnline = false; }
   @HostListener('window:keydown', ['$event']) keyboard(event: KeyboardEvent) {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -129,7 +129,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   handleSendMessage(content: string) {
     const prompt = content.trim();
     if (!prompt || this.isLoading || prompt.length > 12000) return;
-    if (!this.isOnline) { this.notices.show('Necesitas conexión para enviar mensajes. Tu historial sigue disponible.', 'info'); return; }
+    if (!this.isOnline) { this.notices.show('Necesitas conexión para enviar mensajes.', 'info'); return; }
     this.speech.stop();
     const history = [...this.messages];
     this.messages = [...this.messages, { id: crypto.randomUUID(), content: prompt, role: 'user', timestamp: new Date(), status: 'sent' }];
@@ -257,28 +257,28 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   async deleteConversation(id: string) {
     const confirmed = await this.notices.confirm({
-      title: '¿Eliminar esta conversación?',
-      description: 'Este chat se eliminará del historial de este dispositivo. Esta acción no se puede deshacer.',
-      confirmLabel: 'Sí, eliminar', cancelLabel: 'Conservar chat', danger: true,
+      title: '¿Eliminar conversación?',
+      description: 'Se borrará de este dispositivo. No se puede deshacer.',
+      confirmLabel: 'Eliminar', cancelLabel: 'Cancelar', danger: true,
     });
     if (!confirmed) return;
     if (id === this.currentConversationId) this.startNewChat();
     this.history.deleteConversation(id);
     this.conversations = this.history.getAll();
-    this.notices.show('Conversación eliminada. Espacio para nuevas ideas.');
+    this.notices.show('Conversación eliminada.');
     this.cdr.markForCheck();
   }
 
   setMode(mode: ChatMode) {
     this.mode = mode;
     this.sidebarOpen = false;
-    if (this.messages.length) this.notices.show(`Modo ${this.modeNames[mode].toLocaleLowerCase()} activado.`, 'info');
+    if (this.messages.length) this.notices.show(`Modo ${this.modeNames[mode]} activado.`, 'info');
     this.chatInput?.focus();
   }
 
   useSuggestion(suggestion: Suggestion) {
     if (this.isOnline) this.handleSendMessage(suggestion.prompt);
-    else { this.chatInput?.setDraft(suggestion.prompt); this.notices.show('Tu idea está lista. Conéctate para enviarla.', 'info'); }
+    else { this.chatInput?.setDraft(suggestion.prompt); this.notices.show('Conéctate para enviar tu mensaje.', 'info'); }
   }
 
   exportChat() {
@@ -289,7 +289,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     link.href = url; link.download = `ayvar-${new Date().toISOString().slice(0, 10)}.md`;
     document.body.append(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    this.notices.show('Conversación exportada. Tus ideas van contigo.');
+    this.notices.show('Conversación exportada.');
   }
 
   openSettings() { this.settingsDialog?.nativeElement.showModal(); }

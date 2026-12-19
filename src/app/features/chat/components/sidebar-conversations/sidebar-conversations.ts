@@ -31,10 +31,10 @@ export class SidebarConversationsComponent implements OnDestroy {
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
   private readonly resized = (event: MediaQueryListEvent) => { this.mobile.set(event.matches); this.closed.emit(); };
   readonly modes: { id: ChatMode; label: string; icon: string }[] = [
-    { id: 'general', label: 'Tu espacio', icon: 'sparkles' },
-    { id: 'create', label: 'Ideas y creatividad', icon: 'bulb' },
-    { id: 'code', label: 'Código y desarrollo', icon: 'code' },
-    { id: 'learn', label: 'Aprende algo nuevo', icon: 'book' },
+    { id: 'general', label: 'General', icon: 'sparkles' },
+    { id: 'create', label: 'Creativo', icon: 'bulb' },
+    { id: 'code', label: 'Código', icon: 'code' },
+    { id: 'learn', label: 'Aprender', icon: 'book' },
   ];
   readonly filtered = computed(() => {
     const search = this.search().toLocaleLowerCase().trim();

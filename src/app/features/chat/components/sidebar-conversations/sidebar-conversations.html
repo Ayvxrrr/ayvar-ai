@@ -5,39 +5,42 @@
       <span class="brand-name">ayvar<span class="ai-tag">AI</span></span>
     </a>
     @if (mobile()) { <button class="icon-button" (click)="closed.emit()" aria-label="Cerrar menú"><app-icon name="close" [size]="18" /></button> }
-    @else { <span class="version">/ 02</span> }
   </div>
 
-  <button class="new-chat" (click)="newChat()"><app-icon name="plus" [size]="18" /><span>Nueva conversación</span><span class="new-shortcut">↗</span></button>
-  <label class="search-box"><app-icon name="search" [size]="16" /><input #searchInput aria-label="Buscar conversaciones" placeholder="Buscar en tus chats" [ngModel]="search()" (ngModelChange)="search.set($event)" /><span class="key-hint">⌘ K</span></label>
+  <button class="new-chat" (click)="newChat()"><app-icon name="plus" [size]="18" /><span>Nueva conversación</span></button>
+  <label class="search-box"><app-icon name="search" [size]="17" /><input #searchInput aria-label="Buscar conversaciones" placeholder="Buscar conversaciones" [ngModel]="search()" (ngModelChange)="search.set($event)" /></label>
 
-  <nav class="explore-nav" aria-label="Espacios de trabajo">
-    <span class="section-label">EXPLORA</span>
+  <nav class="explore-nav" aria-label="Modos">
     @for (item of modes; track item.id) {
       <button class="nav-item" [class.active]="mode() === item.id" [attr.aria-pressed]="mode() === item.id" (click)="selectMode(item.id)"><app-icon [name]="item.icon" [size]="18" /><span>{{ item.label }}</span>@if (mode() === item.id) { <span class="active-dot"></span> }</button>
     }
   </nav>
 
   <section class="history-section" aria-label="Historial de conversaciones">
-    <div class="history-heading"><span class="section-label">TUS CONVERSACIONES</span><span class="history-count">{{ conversations().length }}</span></div>
+    <div class="history-heading"><span class="section-label">Conversaciones</span><span class="history-count">{{ conversations().length }}</span></div>
     <div class="history-list">
       @for (conversation of filtered(); track conversation.id) {
         <div class="conversation" [class.selected]="selectedId() === conversation.id">
           <button class="conversation-select" (click)="selectConversation(conversation)" [attr.aria-current]="selectedId() === conversation.id ? 'true' : null" [title]="conversation.title"><app-icon name="chat" [size]="16" /><span><strong>{{ conversation.title }}</strong><small>{{ conversation.date | date:'dd/MM · HH:mm' }}</small></span></button>
-          <button class="delete-conversation icon-button" (click)="conversationDeleted.emit(conversation.id)" [attr.aria-label]="'Eliminar ' + conversation.title"><app-icon name="trash" [size]="15" /></button>
+          <button class="delete-conversation icon-button" (click)="conversationDeleted.emit(conversation.id)" [attr.aria-label]="'Eliminar ' + conversation.title" title="Eliminar conversación"><app-icon name="trash" [size]="15" /></button>
         </div>
       } @empty {
-        <div class="history-empty"><span class="empty-orbit"><app-icon [name]="search() ? 'search' : 'chat'" [size]="19" /></span><p>{{ search() ? 'Sin coincidencias' : 'Aquí empieza tu historia' }}</p><span>{{ search() ? 'Prueba con otra palabra.' : 'Tus ideas y conversaciones, siempre a mano.' }}</span></div>
+        <div class="history-empty"><span class="empty-orbit"><app-icon [name]="search() ? 'search' : 'chat'" [size]="20" /></span><p>{{ search() ? 'Sin resultados' : 'Aún no hay conversaciones' }}</p></div>
       }
     </div>
   </section>
 
   <div class="sidebar-bottom">
-    @if (pwa.updateAvailable()) { <button class="update-app" (click)="pwa.update()"><app-icon name="retry" [size]="16" />Nueva versión disponible<app-icon name="arrow" [size]="16" /></button> }
+    @if (pwa.updateAvailable()) { <button class="update-app" (click)="pwa.update()"><app-icon name="retry" [size]="16" />Actualizar app<app-icon name="arrow" [size]="16" /></button> }
     @if (!pwa.installed()) {
-      <div class="install-card"><span class="install-icon"><app-icon name="monitor" [size]="20" /></span><span class="install-eyebrow">LLEVA TUS IDEAS CONTIGO</span><h3>Tu IA. Donde estés.</h3><p>Un toque. Todo tu universo.</p><button (click)="pwa.install()" [disabled]="pwa.installing()"><app-icon name="download" [size]="15" />{{ pwa.installing() ? 'Abriendo…' : 'Instalar Ayvar' }}<app-icon name="diagonal" [size]="14" /></button><div class="install-card-orbit" aria-hidden="true"></div></div>
+      <div class="install-card">
+        <span class="install-icon"><app-icon name="monitor" [size]="20" /></span>
+        <h3>Instala Ayvar</h3>
+        <button (click)="pwa.install()" [disabled]="pwa.installing()"><app-icon name="download" [size]="15" />{{ pwa.installing() ? 'Instalando…' : 'Instalar app' }}<app-icon name="diagonal" [size]="14" /></button>
+        <div class="install-card-orbit" aria-hidden="true"></div>
+      </div>
     }
-    <button class="profile-button" (click)="openSettings()"><span class="profile-avatar">A<span></span></span><span><strong>Tu espacio personal</strong><small>Hecho para explorar</small></span><app-icon name="sliders" [size]="18" /></button>
+    <button class="profile-button" (click)="openSettings()"><span class="profile-avatar">A<span></span></span><strong>Ajustes</strong><app-icon name="sliders" [size]="18" /></button>
   </div>
 </ng-template>
 

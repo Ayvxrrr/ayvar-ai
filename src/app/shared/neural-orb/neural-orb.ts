@@ -8,8 +8,6 @@ import { NEON_COLORS, NeonColor } from '../../core/services/preferences-service'
       <div class="orb-aura"></div><div class="orb-core"></div>
       <div class="orbit orbit-one"><i></i></div><div class="orbit orbit-two"><i></i></div>
       <canvas #canvas></canvas>
-      <span class="orb-coordinate">01 / ∞</span><span class="orb-label">AI</span>
-      <span class="orb-spark spark-one">+</span><span class="orb-spark spark-two">+</span>
     </div>
   `,
   styles: [`
@@ -22,10 +20,6 @@ import { NEON_COLORS, NeonColor } from '../../core/services/preferences-service'
     .orbit-two { width: 214px; height: 88px; top: 56px; left: 33px; transform: rotate(29deg); border-color: hsl(calc(var(--neon-hue) + 84) 73% 66% / 0.078); }
     .orbit i { position: absolute; left: 20px; top: 15px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
     .orbit-two i { left: auto; right: 15px; top: 64px; background: var(--cyan); }
-    .orb-coordinate { position: absolute; bottom: 28px; left: 12px; font: 9px var(--display); letter-spacing: 2px; color: #778876; }
-    .orb-label { position: absolute; right: 34px; top: 34px; padding: 4px 6px; border: 1px solid rgb(var(--accent-rgb) / 0.157); border-radius: 4px; font: 9px var(--display); color: var(--accent); background: hsl(calc(var(--neon-hue) + 39) 23% 10%); }
-    .orb-spark { position: absolute; color: hsl(calc(var(--neon-hue) + 22) 15% 60%); font: 16px var(--display); }
-    .spark-one { top: 46px; left: 39px; }.spark-two { bottom: 31px; right: 29px; font-size: 11px; }
     .still * { animation: none; }
     @keyframes breathe { 50% { transform: scale(1.15); opacity: .6; } }
   `],
