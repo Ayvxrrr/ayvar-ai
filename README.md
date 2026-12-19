@@ -1,16 +1,15 @@
 # AyvarAi
 
+## Desarrollo local
+
+1. Copia `.env.example` a `.env` y escribe tu clave de Gemini en `GEMINI_API_KEY`.
+2. Inicia la app con `npm start` y abre `http://localhost:4200/`.
+
+`npm start` arranca las funciones de Netlify en `http://127.0.0.1:8888` y el servidor de Angular con un proxy hacia `/.netlify/functions/*`, así que el chat funciona igual que en producción. `npm run serve` o `ng serve` inician solo el frontend y el chat responderá con error porque no hay backend.
+
+En Netlify, configura `GEMINI_API_KEY` en las variables de entorno del sitio. Los iconos PWA se generan automáticamente antes de `npm start` y `npm run build`.
+
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.1.4.
-
-## Development server
-
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
 ## Code scaffolding
 

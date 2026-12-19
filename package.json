@@ -3,8 +3,11 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "prestart": "node scripts/generate-icons.mjs",
+    "start": "node scripts/dev.mjs",
+    "prebuild": "node scripts/generate-icons.mjs",
     "build": "ng build",
+    "serve": "ng serve",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:functions": "node --test tests/functions/chat.test.mjs",
