@@ -72,6 +72,15 @@ describe('Chat continuity and persistence', () => {
     expect(localStorage.getItem('ayvar_active_conversation')).toBeNull();
   });
 
+  it('forwards attached images with the message and keeps them in the user turn', () => {
+    const chat = create().componentInstance;
+    const image = { mimeType: 'image/png', data: 'aGVsbG8=' };
+    chat.handleSendMessage('', [image]);
+    expect(sendMessage).toHaveBeenCalledWith('', [], 'general', [image]);
+    expect(chat.messages[0].images).toEqual([image]);
+    expect(chat.currentConversationId).toBeTruthy();
+  });
+
   it('retries without duplicating the user message', () => {
     const chat = create().componentInstance;
     chat.handleSendMessage('Una pregunta');

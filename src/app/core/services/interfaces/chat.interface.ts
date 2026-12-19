@@ -1,3 +1,14 @@
+export interface MessageImage {
+  data: string;
+  mimeType: string;
+  name?: string;
+}
+
+export interface ComposerSubmission {
+  content: string;
+  images: MessageImage[];
+}
+
 export interface Message {
   id: string;
   content: string;
@@ -5,6 +16,7 @@ export interface Message {
   timestamp: Date;
   status?: 'sending' | 'streaming' | 'sent' | 'error' | 'stopped';
   responseTime?: number;
+  images?: MessageImage[];
 }
 
 export interface ChatSession {

@@ -10,7 +10,14 @@
     } @else if (message.status === 'error') {
       <div class="error-content"><app-icon name="info" [size]="18" /><p>{{ message.content }}</p></div>
     } @else if (message.role === 'user') {
-      <div class="user-content">{{ message.content }}</div>
+      @if (message.images?.length) {
+        <div class="message-images" [class.multi]="(message.images?.length || 0) > 1">
+          @for (image of message.images ?? []; track $index) {
+            <img [src]="imageSrc(image)" [alt]="image.name || 'Imagen adjunta ' + ($index + 1)" loading="lazy" />
+          }
+        </div>
+      }
+      @if (message.content) { <div class="user-content">{{ message.content }}</div> }
     } @else {
       <div #answer class="markdown" [class.revealing]="message.status === 'streaming'" [innerHTML]="message.content | markdown" [attr.aria-busy]="message.status === 'streaming'"></div>
     }

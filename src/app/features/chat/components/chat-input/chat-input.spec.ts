@@ -17,8 +17,22 @@ describe('Message composer', () => {
     expect(newline.defaultPrevented).toBe(false);
     expect(send).not.toHaveBeenCalled();
     input.onEnter(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
-    expect(send).toHaveBeenCalledWith('primera línea\nsegunda línea');
+    expect(send).toHaveBeenCalledWith({ content: 'primera línea\nsegunda línea', images: [] });
     expect(input.message).toBe('');
+  });
+
+  it('sends attached images even without text and clears them after sending', () => {
+    const input = TestBed.createComponent(ChatInputComponent).componentInstance;
+    const send = vi.fn();
+    input.send.subscribe(send);
+    const image = { data: 'aGVsbG8=', mimeType: 'image/png', name: 'foto.png' };
+    input.images.set([image]);
+    input.busy = true; input.sendMessage();
+    expect(send).not.toHaveBeenCalled();
+    expect(input.images()).toEqual([image]);
+    input.busy = false; input.sendMessage();
+    expect(send).toHaveBeenCalledWith({ content: '', images: [image] });
+    expect(input.images()).toEqual([]);
   });
 
   it('retains a draft while busy or offline and does not submit during IME composition', () => {

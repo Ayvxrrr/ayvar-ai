@@ -27,7 +27,9 @@ export class ConversationHistoryService {
   clearAll() { this.storage.write(this.key, null); }
 
   createFromMessages(messages: Message[], id?: string): Conversation {
-    const first = messages.find(message => message.role === 'user')?.content || 'Nueva conversación';
+    const firstUser = messages.find(message => message.role === 'user');
+    const content = firstUser?.content.trim() || '';
+    const first = content || (firstUser?.images?.length ? 'Análisis de imagen' : 'Nueva conversación');
     return {
       id: id || crypto.randomUUID(),
       title: first.slice(0, 50) + (first.length > 50 ? '…' : ''),

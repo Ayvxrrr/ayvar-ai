@@ -1,6 +1,6 @@
 import { Component, ElementRef, EventEmitter, Input, Output, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Message } from '../../../../core/services/interfaces/chat.interface';
+import { Message, MessageImage } from '../../../../core/services/interfaces/chat.interface';
 import { IconComponent } from '../../../../shared/icon/icon';
 import { MarkdownPipe } from '../../../../shared/markdown-pipe';
 import { NotificationService } from '../../../../core/services/notification-service';
@@ -19,6 +19,10 @@ export class MessageBubbleComponent {
   @ViewChild('answer') answer?: ElementRef<HTMLElement>;
   readonly speech = inject(SpeechService);
   private readonly notices = inject(NotificationService);
+
+  imageSrc(image: MessageImage) {
+    return `data:${image.mimeType};base64,${image.data}`;
+  }
 
   async copy() {
     try { await navigator.clipboard.writeText(this.message.content); this.notices.show('Respuesta copiada. Lista para tus ideas.'); }

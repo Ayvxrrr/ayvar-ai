@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnIn
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription } from 'rxjs';
-import { Conversation, Message } from '../../../core/services/interfaces/chat.interface';
+import { Conversation, Message, MessageImage } from '../../../core/services/interfaces/chat.interface';
 import { GeminiService } from '../../../core/services/gemini-service';
 import { StorageService } from '../../../core/services/storage-service';
 import { ConversationHistoryService } from '../../../core/services/conversation-history-service';
@@ -126,18 +126,22 @@ export class ChatComponent implements OnInit, OnDestroy {
     }
   }
 
-  handleSendMessage(content: string) {
+  handleSendMessage(content: string, images: MessageImage[] = []) {
     const prompt = content.trim();
-    if (!prompt || this.isLoading || prompt.length > 12000) return;
+    const attachments = images.slice(0, 4);
+    if ((!prompt && !attachments.length) || this.isLoading || prompt.length > 12000) return;
     if (!this.isOnline) { this.notices.show('Necesitas conexión para enviar mensajes.', 'info'); return; }
     this.speech.stop();
     const history = [...this.messages];
-    this.messages = [...this.messages, { id: crypto.randomUUID(), content: prompt, role: 'user', timestamp: new Date(), status: 'sent' }];
+    this.messages = [...this.messages, {
+      id: crypto.randomUUID(), content: prompt, role: 'user', timestamp: new Date(), status: 'sent',
+      ...(attachments.length ? { images: attachments } : {}),
+    }];
     this.persist();
-    this.requestReply(prompt, history);
+    this.requestReply(prompt, history, attachments);
   }
 
-  private requestReply(prompt: string, history: Message[]) {
+  private requestReply(prompt: string, history: Message[], images: MessageImage[] = []) {
     const id = crypto.randomUUID();
     const generation = ++this.generation;
     const started = performance.now();
@@ -147,7 +151,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.announcement = 'Ayvar está preparando tu respuesta.';
     this.messages = [...this.messages, { id, content: '', role: 'ai', timestamp: new Date(), status: 'sending' }];
     this.scrollToBottom();
-    this.request = this.gemini.sendMessage(prompt, history, this.mode).subscribe({
+    this.request = this.gemini.sendMessage(prompt, history, this.mode, images).subscribe({
       next: text => {
         if (generation !== this.generation) return;
         const responseTime = (performance.now() - started) / 1000;
@@ -214,7 +218,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     if (user.role !== 'user') return;
     this.speech.stop();
     this.messages = this.messages.slice(0, index);
-    this.requestReply(user.content, this.messages.slice(0, -1));
+    this.requestReply(user.content, this.messages.slice(0, -1), user.images || []);
   }
 
   private persist() {
@@ -239,6 +243,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.followMessages = true;
     this.announcement = 'Nueva conversación. ¿Qué vamos a crear?';
     this.chatInput?.setDraft('');
+    this.chatInput?.clearAttachments();
     this.messagesArea?.nativeElement.scrollTo({ top: 0 });
   }
 
@@ -252,6 +257,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.storage.saveMessages(this.messages);
     this.sidebarOpen = false;
     this.chatInput?.setDraft('');
+    this.chatInput?.clearAttachments();
     this.scrollToBottom();
   }
 
@@ -283,7 +289,10 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   exportChat() {
     if (!this.messages.length) return;
-    const text = `# Ayvar AI · ${this.currentTitle}\n\n` + this.messages.filter(message => message.status !== 'sending').map(message => `## ${message.role === 'user' ? 'Tú' : 'Ayvar'} · ${message.timestamp.toLocaleString('es')}\n\n${message.content}\n`).join('\n---\n\n');
+    const text = `# Ayvar AI · ${this.currentTitle}\n\n` + this.messages.filter(message => message.status !== 'sending').map(message => {
+      const attachments = message.images?.length ? `*${message.images.length === 1 ? 'Imagen adjunta' : `${message.images.length} imágenes adjuntas`}*\n\n` : '';
+      return `## ${message.role === 'user' ? 'Tú' : 'Ayvar'} · ${message.timestamp.toLocaleString('es')}\n\n${attachments}${message.content}\n`;
+    }).join('\n---\n\n');
     const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url; link.download = `ayvar-${new Date().toISOString().slice(0, 10)}.md`;
